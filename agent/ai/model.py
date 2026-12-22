@@ -44,7 +44,7 @@ class AIModel:
                     },
                 ],
 
-                max_completion_tokens=80,
+                max_completion_tokens=200,
             )
 
         except Exception as e:

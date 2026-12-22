@@ -124,7 +124,7 @@ python -m agent.transport.server
 You should see output like:
 
 ```
-Agent A Listening on UDP 4433
+Agent B Listening on UDP 4433
 ```
 
 The server is now waiting for incoming QUIC connections on port 4433.

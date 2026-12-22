@@ -1,4 +1,5 @@
 from agent.crypto.engine import CryptoEngine
+from agent.metrics import metrics
 import time
 from agent.protocol.handlers.base import PacketHandler
 from agent.protocol.messages import MessageType
@@ -21,6 +22,8 @@ class DataHandler(PacketHandler):
             plaintext = CryptoEngine.decrypt(
                 session,
                 packet.payload,
+                sender="Agent A",
+                receiver="Agent B",
             )
 
         except Exception:
@@ -44,6 +47,8 @@ class DataHandler(PacketHandler):
                 )
 
             return None
+
+        metrics.decrypted()
 
         print()
         print("========== SECURE DATA ==========")
@@ -91,7 +96,11 @@ class DataHandler(PacketHandler):
         response = CryptoEngine.encrypt(
             session,
             reply.encode(),
+            sender="Agent B",
+            receiver="Agent A",
         )
+
+        metrics.encrypted()
 
         protocol_event(
             "DATA",

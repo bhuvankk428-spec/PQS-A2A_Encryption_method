@@ -1,7 +1,9 @@
 import StatusBadge from "./StatusBadge";
+import { Cpu } from "lucide-react";
 
 export default function AgentCard({
   name,
+  role,
   status,
   session,
   keyVersion,
@@ -9,13 +11,27 @@ export default function AgentCard({
   encrypted,
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+    <div className="rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950 p-6 shadow-lg shadow-black/20">
 
       <div className="flex items-center justify-between">
 
-        <h2 className="text-xl font-semibold text-white">
-          {name}
-        </h2>
+        <div className="flex items-center gap-3">
+
+          <div className="rounded-xl bg-blue-600/20 p-2.5 ring-1 ring-blue-500/30">
+            <Cpu className="h-5 w-5 text-blue-400" />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              {name}
+            </h2>
+
+            <p className="text-xs text-slate-500">
+              {role}
+            </p>
+          </div>
+
+        </div>
 
         <StatusBadge
           status={status}
@@ -24,27 +40,15 @@ export default function AgentCard({
 
       </div>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 grid grid-cols-2 gap-3">
 
-        <InfoRow
-          label="Session"
-          value={session}
-        />
+        <InfoTile label="Session" value={session} mono />
 
-        <InfoRow
-          label="Key Version"
-          value={keyVersion}
-        />
+        <InfoTile label="Key Version" value={keyVersion} />
 
-        <InfoRow
-          label="Packets"
-          value={packets}
-        />
+        <InfoTile label="Packets" value={packets} />
 
-        <InfoRow
-          label="Encrypted"
-          value={encrypted}
-        />
+        <InfoTile label="Encrypted" value={encrypted} />
 
       </div>
 
@@ -52,17 +56,22 @@ export default function AgentCard({
   );
 }
 
-function InfoRow({ label, value }) {
+function InfoTile({ label, value, mono = false }) {
   return (
-    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+    <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3">
 
-      <span className="text-slate-400">
+      <p className="text-xs text-slate-500">
         {label}
-      </span>
+      </p>
 
-      <span className="font-medium text-white">
+      <p
+        className={`mt-1 truncate font-medium text-white ${
+          mono ? "font-mono text-sm" : "text-base tabular-nums"
+        }`}
+        title={String(value)}
+      >
         {value}
-      </span>
+      </p>
 
     </div>
   );

@@ -10,7 +10,7 @@ export default function EncryptionViewer({
   decrypted = "",
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg shadow-black/20">
 
       <h2 className="mb-8 text-xl font-semibold text-white">
         Encryption Pipeline
@@ -120,7 +120,7 @@ function Block({
         className={`
           break-all
           ${mono ? "font-mono text-xs" : ""}
-          ${color}
+          ${value ? color : "text-slate-600 italic"}
         `}
       >
         {value || "Waiting..."}

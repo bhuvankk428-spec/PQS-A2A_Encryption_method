@@ -5,6 +5,8 @@ export function useProtocol() {
 
     const [logs, setLogs] = useState([]);
 
+    const [connected, setConnected] = useState(socket.connected);
+
     const [metrics, setMetrics] = useState({
         packets: 0,
         encrypted: 0,
@@ -34,83 +36,85 @@ export function useProtocol() {
     });
 
     const rehandshakeInProgress = useRef(false);
-    const rehandshakeDone = useRef(false);
 
     useEffect(() => {
 
         socket.on("connect", () => {
             console.log("Connected");
+            setConnected(true);
+        });
+
+        socket.on("disconnect", () => {
+            setConnected(false);
         });
 
         socket.on("protocol_event", (event) => {
+
+            if (event.type === "PACKET") {
+                setMetrics((prev) => ({
+                    ...prev,
+                    packets: prev.packets + 1,
+                }));
+                return;
+            }
 
             event.time = new Date().toLocaleTimeString();
 
             setLogs((prev) => [...prev, event]);
 
-            setMetrics((prev) => ({
-                ...prev,
-                packets: prev.packets + 1,
-            }));
-
             switch (event.type) {
 
                 case "HELLO":
-                    if (
-                        !rehandshakeInProgress.current
-                        && !rehandshakeDone.current
-                    ) {
+                    if (!rehandshakeInProgress.current) {
                         setHandshake("HELLO");
                     }
                     break;
 
                 case "KYBER_PUBLIC_KEY":
-                    if (
-                        !rehandshakeInProgress.current
-                        && !rehandshakeDone.current
-                    ) {
+                    if (!rehandshakeInProgress.current) {
                         setHandshake("KYBER_PUBLIC_KEY");
                     }
                     break;
 
                 case "KYBER_CIPHERTEXT":
-                    if (
-                        !rehandshakeInProgress.current
-                        && !rehandshakeDone.current
-                    ) {
+                    if (!rehandshakeInProgress.current) {
                         setHandshake("KYBER_CIPHERTEXT");
                     }
                     break;
 
                 case "KEY_CONFIRM":
-                    if (
-                        !rehandshakeInProgress.current
-                        && !rehandshakeDone.current
-                    ) {
+                    if (!rehandshakeInProgress.current) {
                         setHandshake("KEY_CONFIRM");
                     }
                     break;
 
                 case "DATA":
 
-                    if (
-                        !rehandshakeInProgress.current
-                        && !rehandshakeDone.current
-                    ) {
+                    if (!rehandshakeInProgress.current) {
                         setHandshake("DATA");
                     }
 
-                    setEncryption({
-                        plaintext: event.plaintext || "",
-                        ciphertext: event.ciphertext || "",
-                        decrypted: event.decrypted || event.plaintext || "",
-                    });
+                    if (event.plaintext) {
+                        setEncryption({
+                            plaintext: event.plaintext,
+                            ciphertext: event.ciphertext || "",
+                            decrypted: event.plaintext,
+                        });
+                    }
 
-                    setMetrics((prev) => ({
-                        ...prev,
-                        encrypted: prev.encrypted + 1,
-                        decrypted: prev.decrypted + 1,
-                    }));
+                    if (event.message === "Message decrypted") {
+                        setMetrics((prev) => ({
+                            ...prev,
+                            decrypted: prev.decrypted + 1,
+                        }));
+                    }
+
+                    if (event.message === "Encrypted reply sent") {
+                        setMetrics((prev) => ({
+                            ...prev,
+                            encrypted: prev.encrypted + 1,
+                        }));
+                    }
 
                     break;
 
@@ -121,17 +125,17 @@ export function useProtocol() {
 
                 case "FORWARD_SECRECY":
                     rehandshakeInProgress.current = false;
-                    rehandshakeDone.current = true;
                     setHandshake("REHANDSHAKE");
                     break;
 
-                case "RESUME":
-                case "SESSION_RESUME_ACK":
+                case "SESSION_RESUME":
 
-                    setMetrics((prev) => ({
-                        ...prev,
-                        resumes: prev.resumes + 1,
-                    }));
+                    if (event.message === "Session resumed successfully") {
+                        setMetrics((prev) => ({
+                            ...prev,
+                            resumes: prev.resumes + 1,
+                        }));
+                    }
 
                     break;
 
@@ -179,15 +183,22 @@ export function useProtocol() {
         return () => {
 
             socket.off("connect");
+            socket.off("disconnect");
             socket.off("protocol_event");
 
         };
 
     }, []);
 
+    const clearLogs = () => setLogs([]);
+
     return {
 
         logs,
+
+        clearLogs,
+
+        connected,
 
         metrics,
 

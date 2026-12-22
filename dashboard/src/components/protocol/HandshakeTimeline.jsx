@@ -16,32 +16,51 @@ export default function HandshakeTimeline({
   const activeIndex = steps.indexOf(current);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg shadow-black/20">
 
-      <h2 className="mb-8 text-xl font-semibold text-white">
-        Protocol Handshake
-      </h2>
+      <div className="mb-8 flex items-center justify-between">
 
-      <div className="space-y-6">
+        <h2 className="text-xl font-semibold text-white">
+          Protocol Handshake
+        </h2>
+
+        <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 font-mono text-xs text-slate-400">
+          {current}
+        </span>
+
+      </div>
+
+      <div className="relative">
 
         {steps.map((step, index) => {
 
           const active = index <= activeIndex;
+          const isCurrent = index === activeIndex;
+          const isLast = index === steps.length - 1;
 
           return (
 
             <div
               key={step}
-              className="flex items-center gap-4"
+              className="relative flex items-center gap-4 pb-6 last:pb-0"
             >
 
+              {!isLast && (
+                <div
+                  className={`absolute left-5 top-10 h-[calc(100%-2.5rem)] w-px ${
+                    active && index < activeIndex
+                      ? "bg-green-500/60"
+                      : "bg-slate-800"
+                  }`}
+                />
+              )}
+
               <div
-                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all
-                ${
+                className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all ${
                   active
                     ? "border-green-500 bg-green-500/20"
                     : "border-slate-700 bg-slate-800"
-                }`}
+                } ${isCurrent ? "ring-4 ring-green-500/20" : ""}`}
               >
 
                 <CheckCircle2
@@ -68,6 +87,12 @@ export default function HandshakeTimeline({
                 </p>
 
               </div>
+
+              {isCurrent && (
+                <span className="text-xs font-medium text-green-400">
+                  current
+                </span>
+              )}
 
             </div>
 

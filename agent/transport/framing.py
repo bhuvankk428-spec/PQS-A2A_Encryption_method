@@ -1,6 +1,7 @@
 import struct
 
 from agent.metrics import metrics
+from monitor.events import protocol_event
 
 LENGTH_FORMAT = "!I"
 LENGTH_SIZE = struct.calcsize(LENGTH_FORMAT)
@@ -20,6 +21,14 @@ async def send_packet(writer, packet):
     # Metrics
     metrics.packet_sent(
         len(header + data)
+    )
+
+    protocol_event(
+        "PACKET",
+        "AGENT",
+        "Packet sent",
+        packet_type=int(packet.packet_type),
+        sequence=packet.sequence,
     )
 
     await writer.drain()

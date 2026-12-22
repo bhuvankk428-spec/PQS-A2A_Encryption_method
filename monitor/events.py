@@ -1,7 +1,13 @@
 import json
+import queue
+import threading
 import urllib.request
 
 MONITOR_URL = "http://localhost:5000/api/emit"
+
+MAX_QUEUED_EVENTS = 1000
+
+_events = queue.Queue()
 
 
 def _relay_via_http(payload):
@@ -24,6 +30,21 @@ def _relay_via_http(payload):
         pass
 
 
+def _relay_worker():
+    # One worker sends events in order, so a slow or missing
+    # monitor never blocks the protocol's event loop.
+    while True:
+        payload = _events.get()
+        _relay_via_http(payload)
+        _events.task_done()
+
+
+threading.Thread(
+    target=_relay_worker,
+    daemon=True,
+).start()
+
+
 def protocol_event(
     event_type,
     source,
@@ -39,9 +60,7 @@ def protocol_event(
 
     # Events are emitted from agent processes while the
     # Socket.IO server lives inside the monitor process.
-    # Relay over HTTP so events actually reach connected
-    # dashboard clients. Synchronous + tiny timeout: a
-    # localhost POST takes ~1ms and fails instantly if
-    # the monitor is down.
+    # They are relayed over HTTP by a background worker.
 
-    _relay_via_http(payload)
+    if _events.qsize() < MAX_QUEUED_EVENTS:
+        _events.put(payload)

@@ -27,15 +27,17 @@ const colors = {
   ERROR: "text-red-500",
 };
 
-export default function LiveLog({ logs = [] }) {
-  const bottomRef = useRef(null);
+export default function LiveLog({ logs = [], onClear }) {
+  const scrollRef = useRef(null);
 
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
+    const el = scrollRef.current;
+
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [logs]);
 
   const filteredLogs = logs.filter((log) => {
@@ -47,11 +49,11 @@ export default function LiveLog({ logs = [] }) {
   });
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-950">
+    <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-lg shadow-black/20">
 
       {/* Header */}
 
-      <div className="flex items-center justify-between border-b border-slate-800 p-4">
+      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
 
         <div className="flex items-center gap-3">
 
@@ -64,9 +66,15 @@ export default function LiveLog({ logs = [] }) {
             Live Protocol Console
           </h2>
 
+          <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs tabular-nums text-slate-400">
+            {filteredLogs.length} / {logs.length}
+          </span>
+
         </div>
 
         <button
+          onClick={onClear}
+          title="Clear logs"
           className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-red-400"
         >
           <Trash2 size={18} />
@@ -76,9 +84,9 @@ export default function LiveLog({ logs = [] }) {
 
       {/* Search */}
 
-      <div className="border-b border-slate-800 p-4">
+      <div className="border-b border-slate-800 px-5 py-3">
 
-        <div className="flex items-center rounded-lg border border-slate-700 bg-slate-900 px-3">
+        <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 focus-within:border-blue-500">
 
           <Search
             size={18}
@@ -91,7 +99,7 @@ export default function LiveLog({ logs = [] }) {
             onChange={(e) =>
               setSearch(e.target.value)
             }
-            className="w-full bg-transparent px-3 py-2 text-white outline-none"
+            className="w-full bg-transparent py-2 text-white outline-none placeholder:text-slate-600"
           />
 
         </div>
@@ -100,7 +108,10 @@ export default function LiveLog({ logs = [] }) {
 
       {/* Logs */}
 
-      <div className="h-[420px] overflow-y-auto p-4 font-mono text-sm">
+      <div
+        ref={scrollRef}
+        className="h-[420px] overflow-y-auto p-4 font-mono text-sm"
+      >
 
         {filteredLogs.length === 0 && (
 
@@ -119,15 +130,25 @@ export default function LiveLog({ logs = [] }) {
             className="mb-3 rounded-lg border border-slate-800 bg-slate-900 p-3"
           >
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
 
-              <span
-                className={`font-semibold ${
-                  colors[log.type] || "text-white"
-                }`}
-              >
-                {log.type}
-              </span>
+              <div className="flex items-center gap-2">
+
+                <span
+                  className={`rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold ring-1 ring-slate-700 ${
+                    colors[log.type] || "text-white"
+                  }`}
+                >
+                  {log.type}
+                </span>
+
+                {log.source && (
+                  <span className="text-xs text-slate-500">
+                    {log.source}
+                  </span>
+                )}
+
+              </div>
 
               <span className="text-xs text-slate-500">
                 {log.time}
@@ -164,8 +185,6 @@ export default function LiveLog({ logs = [] }) {
           </div>
 
         ))}
-
-        <div ref={bottomRef} />
 
       </div>
 

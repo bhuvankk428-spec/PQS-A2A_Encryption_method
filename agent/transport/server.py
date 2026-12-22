@@ -36,9 +36,6 @@ async def handle_stream(reader, writer):
 
         packet = Packet.decode(data)
 
-        # Metrics
-        metrics.packet_received(len(data))
-
         print("\n========== PACKET ==========")
         print("Type       :", packet.packet_type)
         print("Session ID :", packet.session_id)
@@ -72,17 +69,14 @@ async def handle_stream(reader, writer):
         )
 
         # Let protocol handle packet
-        response = ProtocolEngine.process(
+        response = await asyncio.to_thread(
+            ProtocolEngine.process,
             session,
             packet,
         )
 
         # Send response if protocol generated one
         if response:
-
-            metrics.packet_sent(
-                len(response.encode())
-            )
 
             await send_packet(
                 writer,
@@ -130,7 +124,7 @@ async def main():
         stream_handler=stream_handler,
     )
 
-    print("Agent A Listening on UDP 4433")
+    print("Agent B Listening on UDP 4433")
 
     await asyncio.Future()
 

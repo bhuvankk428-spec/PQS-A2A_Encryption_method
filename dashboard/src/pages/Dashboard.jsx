@@ -21,6 +21,8 @@ export default function Dashboard() {
 
   const {
     logs,
+    clearLogs,
+    connected,
     metrics,
     handshake,
     encryption,
@@ -28,17 +30,20 @@ export default function Dashboard() {
     agentB,
   } = useProtocol();
 
+  const status = connected ? "online" : "offline";
+
   return (
 
-    <DashboardLayout>
+    <DashboardLayout connected={connected}>
 
       {/* ---------------- Agent Cards ---------------- */}
 
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
 
         <AgentCard
           name="Agent A"
-          status={agentA.status}
+          role="Client"
+          status={status}
           session={agentA.session}
           keyVersion={agentA.keyVersion}
           packets={metrics.packets}
@@ -47,7 +52,8 @@ export default function Dashboard() {
 
         <AgentCard
           name="Agent B"
-          status={agentB.status}
+          role="Server"
+          status={status}
           session={agentB.session}
           keyVersion={agentB.keyVersion}
           packets={metrics.packets}
@@ -58,30 +64,34 @@ export default function Dashboard() {
 
       {/* ---------------- Metrics ---------------- */}
 
-      <div className="mt-6 grid grid-cols-4 gap-5">
+      <div className="mt-6 grid grid-cols-2 gap-5 xl:grid-cols-4">
 
         <MetricCards
           title="Packets"
           value={metrics.packets}
           icon={Activity}
+          color="text-blue-400"
         />
 
         <MetricCards
           title="Encrypted"
           value={metrics.encrypted}
           icon={Lock}
+          color="text-cyan-400"
         />
 
         <MetricCards
           title="Rekeys"
           value={metrics.rekeys}
           icon={Shield}
+          color="text-amber-400"
         />
 
         <MetricCards
           title="Resumes"
           value={metrics.resumes}
           icon={Timer}
+          color="text-pink-400"
         />
 
       </div>
@@ -90,13 +100,18 @@ export default function Dashboard() {
 
       <div className="mt-8">
 
-        <PacketFlow />
+        <PacketFlow
+          agentASession={agentA.session}
+          agentBSession={agentB.session}
+          status={status}
+          packetCount={metrics.packets}
+        />
 
       </div>
 
       {/* ---------------- Timeline + Encryption ---------------- */}
 
-      <div className="mt-8 grid grid-cols-2 gap-6">
+      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
 
         <HandshakeTimeline
           current={handshake}
@@ -114,7 +129,10 @@ export default function Dashboard() {
 
       <div className="mt-8">
 
-        <LiveLog logs={logs} />
+        <LiveLog
+          logs={logs}
+          onClear={clearLogs}
+        />
 
       </div>
 

@@ -169,6 +169,8 @@ async def main():
                 plaintext = CryptoEngine.decrypt(
                     session,
                     packet.payload,
+                    sender="Agent B",
+                    receiver="Agent A",
                 )
 
                 print()
@@ -191,6 +193,8 @@ async def main():
                     encrypted = CryptoEngine.encrypt(
                         session,
                         b"Forward Secrecy Verified",
+                        sender="Agent A",
+                        receiver="Agent B",
                     )
 
                     secure_packet = Packet(
@@ -220,6 +224,8 @@ async def main():
                 encrypted = CryptoEngine.encrypt(
                     session,
                     b"Hello Secure World",
+                    sender="Agent A",
+                    receiver="Agent B",
                 )
 
                 secure_packet = Packet(

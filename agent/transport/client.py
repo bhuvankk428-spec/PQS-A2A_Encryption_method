@@ -248,6 +248,7 @@ async def main():
                 SessionCache.clear()
                 resume_mode = False
                 awaiting_resume_ack = False
+                metrics.resume_failed_event()
                 metrics.start_handshake()
 
                 # REHANDSHAKE makes the server accept HELLO even if it
@@ -291,6 +292,7 @@ async def main():
 
                     SessionCache.clear()
                     resume_mode = False
+                    metrics.resume_failed_event()
                     metrics.start_handshake()
 
                     hello = HelloMessage(
@@ -348,6 +350,8 @@ async def main():
                     plaintext = CryptoEngine.decrypt(
                         session,
                         packet.payload,
+                        sender="Agent B",
+                        receiver="Agent A",
                     )
 
                 except Exception as e:
@@ -368,6 +372,7 @@ async def main():
                     continue
 
                 session.awaiting_reply = False
+                metrics.decrypted()
 
                 print()
                 print("========== Agent B ==========")
@@ -387,7 +392,8 @@ async def main():
 
                 from agent.ai.model import AIModel
 
-                reply = agent_a.chat(
+                reply = await asyncio.to_thread(
+                    agent_a.chat,
                     f"""
                 You are Agent A.
 
@@ -420,6 +426,8 @@ async def main():
                 encrypted = CryptoEngine.encrypt(
                     session,
                     reply.encode(),
+                    sender="Agent A",
+                    receiver="Agent B",
                 )
 
                 secure_packet = Packet(
@@ -435,6 +443,7 @@ async def main():
                 )
 
                 message_count += 1
+                metrics.encrypted()
 
                 print(f"[CLIENT] Messages Exchanged: {message_count}")
                 continue
@@ -487,6 +496,8 @@ async def main():
                 encrypted = CryptoEngine.encrypt(
                     session,
                     b"Forward Secrecy Verified",
+                    sender="Agent A",
+                    receiver="Agent B",
                 )
 
                 secure_packet = Packet(
@@ -498,6 +509,7 @@ async def main():
 
                 await send_packet(writer, secure_packet)
 
+                metrics.encrypted()
                 print("[CLIENT] DATA sent with fresh keys")
 
                 metrics.rekeys += 1
@@ -528,8 +540,10 @@ async def main():
                 )
                 print("[CLIENT] Sending DATA...")
 
-                reply = agent_a.chat(
-                    "Say hello to another AI agent in one short sentence.")
+                reply = await asyncio.to_thread(
+                    agent_a.chat,
+                    "Say hello to another AI agent in one short sentence.",
+                )
 
                 print()
                 print("Agent A:", reply)
@@ -540,6 +554,8 @@ async def main():
                 encrypted = CryptoEngine.encrypt(
                     session,
                     reply.encode(),
+                    sender="Agent A",
+                    receiver="Agent B",
                 )
 
                 secure_packet = Packet(
@@ -554,6 +570,7 @@ async def main():
                     secure_packet,
                 )
                 message_count += 1
+                metrics.encrypted()
                 print("[CLIENT] DATA flushed")
 
                 print("Messages Sent :", session.crypto.messages_sent)
