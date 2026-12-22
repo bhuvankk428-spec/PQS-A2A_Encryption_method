@@ -150,6 +150,32 @@ Each message is sent as:
 The header format used by `agent/protocol/packet.py` is `!BBBB16sII`.
 Payload fields such as ML-KEM keys, ciphertexts, and nonces are base64-encoded inside JSON.
 
+### Packet types
+
+The `type` byte in the header is a value from `MessageType` in `agent/protocol/messages.py`.
+The table below lists each type, who sends it, and what it does.
+
+| Value | Name | Sent by | Purpose |
+|---|---|---|---|
+| 1 | `HELLO` | Client | Starts a full handshake and sends the peer name |
+| 2 | `HELLO_ACK` | - | Handler is registered, but no code path sends it |
+| 3 | `CLIENT_READY` | - | Defined, not used in the current flow |
+| 4 | `SERVER_READY` | - | Defined, not used in the current flow |
+| 10 | `KYBER_PUBLIC_KEY` | Server | Sends the ML-KEM-768 public key (1184 bytes) |
+| 11 | `KYBER_CIPHERTEXT` | Client | Sends the ML-KEM-768 ciphertext (1088 bytes) |
+| 12 | `KEY_CONFIRM` | Server | Confirms the handshake; both sides derive matching AES keys |
+| 20 | `DATA` | Client and server | AES-256-GCM encrypted chat message |
+| 21 | `REKEY` | Client and server | Mini-key rotation request, and its acknowledgement (`REKEY_ACK`) |
+| 22 | `RESUME` | Client (request), server (reply) | Reuses a cached session; the reply says success or failure |
+| 23 | `CLOSE` | - | Defined, not used in the current flow |
+| 40 | `PING` | Client | Heartbeat request, sent every 5 seconds |
+| 41 | `PONG` | Server | Heartbeat reply; echoes the PING timestamp so RTT can be measured |
+| 50 | `REHANDSHAKE` | Client | Asks for a full ML-KEM handshake to replace the major key |
+| 255 | `ERROR` | Server | Reports a decryption failure so the client can rehandshake |
+
+`agent/protocol/constants.py` contains an older, unused table with different values (for example
+`DATA = 0x03`). The table above is the one the running code uses.
+
 ### Key lifecycle
 
 | Key | Scope | Created | Rotated / expires |
